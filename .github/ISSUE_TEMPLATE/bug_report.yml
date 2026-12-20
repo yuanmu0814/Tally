@@ -1,0 +1,31 @@
+name: 缺陷报告
+description: 报告可以复现的界面、统计或兼容性问题
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请用模拟数据。不要附上真实数据库、CSV、IP、窗口转储或未脱敏截图。安全与隐私问题请先阅读 SECURITY.md。
+  - type: input
+    id: version
+    attributes:
+      label: Tally 和 Windows 版本
+      placeholder: Tally 1.10.0，Windows 11 x64
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 说明页面、筛选范围和相关设置。如有必要，注明缩放比例和显示器数量。
+      placeholder: |
+        1. 打开…
+        2. 选择…
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: 预期和实际结果
+      description: 如有报错，请粘贴脱敏后的文字。
+    validations:
+      required: true

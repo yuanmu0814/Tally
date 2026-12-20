@@ -1,0 +1,17 @@
+name: 功能建议
+description: 描述想用 Tally 解决的具体问题
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 使用场景
+      description: 你在哪个页面想完成什么？请用虚构数据举例。
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: 期望的行为
+      description: 如果涉及新统计项目，请说明需要的粒度、保存期限和关闭方式。
+    validations:
+      required: true

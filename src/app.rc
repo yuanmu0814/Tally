@@ -1,0 +1,42 @@
+#pragma code_page(65001)
+#include <windows.h>
+#include <commctrl.h>
+#include "resources.h"
+1 RT_MANIFEST "src/app.manifest"
+IDI_APP ICON "build/app.ico"
+IDR_REGIONS RCDATA "assets/regions.bin"
+IDR_WORLD RCDATA "assets/world.bin"
+LANGUAGE LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED
+IDD_EDIT DIALOGEX 0,0,304,127
+STYLE DS_SETFONT | DS_CENTER | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Tally"
+FONT 10,"Microsoft YaHei UI"
+BEGIN
+  LTEXT "",IDC_HINT,14,11,275,28
+  EDITTEXT IDC_VALUE,14,40,276,44,ES_AUTOHSCROLL | ES_MULTILINE | ES_AUTOVSCROLL | WS_VSCROLL | WS_TABSTOP
+  DEFPUSHBUTTON "确定",IDOK,167,96,56,19
+  PUSHBUTTON "取消",IDCANCEL,233,96,56,19
+END
+1 VERSIONINFO
+ FILEVERSION 1,10,0,0
+ PRODUCTVERSION 1,10,0,0
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "080404b0"
+  BEGIN
+   VALUE "FileDescription", "Tally 本地活动统计\0"
+   VALUE "FileVersion", "1.10.0\0"
+   VALUE "InternalName", "Tally\0"
+   VALUE "OriginalFilename", "Tally.exe\0"
+   VALUE "ProductName", "Tally\0"
+   VALUE "ProductVersion", "1.10.0\0"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x804, 1200
+ END
+END

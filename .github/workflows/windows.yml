@@ -1,0 +1,34 @@
+name: Windows x64
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Install w64devkit 2.5.0
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'w64devkit-x64-2.5.0.7z.exe'
+          $url = 'https://github.com/skeeto/w64devkit/releases/download/v2.5.0/w64devkit-x64-2.5.0.7z.exe'
+          Invoke-WebRequest -Uri $url -OutFile $archive -MaximumRetryCount 2
+          $expected = '7ac8f55befb93720f048f2c788704543fbc632c0164a8239ecbdefc9559481c5'
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) { throw 'Unexpected toolchain hash' }
+          7z x $archive "-o$env:RUNNER_TEMP" -y
+          if ($LASTEXITCODE -ne 0) { throw 'Failed to extract toolchain' }
+          Join-Path $env:RUNNER_TEMP 'w64devkit/bin' | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Build and test the source package
+        shell: pwsh
+        run: ./tools/package.ps1

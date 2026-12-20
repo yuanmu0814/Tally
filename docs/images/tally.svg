@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="80" height="80" role="img" aria-label="Tally">
+  <defs>
+    <linearGradient id="blue" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#12adff"/>
+      <stop offset="1" stop-color="#5442e9"/>
+    </linearGradient>
+  </defs>
+  <rect x=".3" y=".3" width="35.4" height="35.4" rx="8.7" fill="url(#blue)" stroke="#fff" stroke-opacity=".45" stroke-width=".55"/>
+  <path d="M7.5 16.05v3.9M12.75 12.05v11.9M18 7.55v20.9M23.25 13.55v8.9M28.5 16.55v2.9" stroke="white" stroke-width="3.1" stroke-linecap="round"/>
+</svg>
