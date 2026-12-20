@@ -6,6 +6,8 @@
 <p align="center"><strong>Windows x64</strong> · 简体中文 · C++20 · <a href="LICENSE">MIT</a></p>
 <p align="center"><a href="#快速开始">快速开始</a> · <a href="docs/GUIDE.md">使用指南</a> · <a href="docs/PRIVACY.md">数据与隐私</a> · <a href="CONTRIBUTING.md">编译与贡献</a> · <a href="README.en.md">English</a></p>
 
+<p align="center"><strong><a href="https://github.com/yuanmu0814/Tally/releases/latest/download/Tally.exe">下载 Tally.exe</a></strong> · <a href="https://github.com/yuanmu0814/Tally/releases/latest">所有版本</a> · <a href="https://github.com/yuanmu0814/Tally/releases/latest/download/SHA256SUMS.txt">SHA-256</a></p>
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
   <img src="docs/images/dashboard.png" alt="Tally 总览，显示按键、点击、流量、在线时长、实时曲线和应用活跃排行" width="100%">
@@ -15,8 +17,8 @@ Tally 是一个免安装的 Windows 桌面应用。你可以从总览中的一�
 
 ## 快速开始
 
-1. [下载 main 分支源码](https://github.com/yuanmu0814/Tally/archive/refs/heads/main.zip)并解压，或者使用下方的 [Git 构建步骤](#从源码构建)。源码包不含预编译程序。
-2. 在 Windows 10 22H2 或 Windows 11 x64 上完成编译后，运行 `dist\Tally.exe`。常规统计可使用普通用户权限。
+1. 在 Windows 10 22H2 或 Windows 11 x64 上[下载 Tally.exe](https://github.com/yuanmu0814/Tally/releases/latest/download/Tally.exe)，保存到固定目录。也可从[发布页](https://github.com/yuanmu0814/Tally/releases/latest)获取含文档的便携包或[自行编译](#从源码构建)。
+2. 当前版本未做 Windows 代码签名。可在下载目录运行 `Get-FileHash .\Tally.exe -Algorithm SHA256`，对照[校验清单](https://github.com/yuanmu0814/Tally/releases/latest/download/SHA256SUMS.txt)后双击运行。常规统计可使用普通用户权限。
 3. 首次使用先点「选择统计项目」。可以关闭键位、组合键或点击热图，也可以排除特定的进程。返回总览，点击「开始统计」并确认。
 4. 要暂停，点击侧栏底部的暂停按钮。关闭窗口后默认在托盘继续统计。要完全退出，请右键托盘图标选择「退出」。
 

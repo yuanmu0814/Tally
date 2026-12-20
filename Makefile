@@ -18,7 +18,7 @@ build/app.ico: tools/icon.cpp | build
 	$(CXX) -std=c++20 -O2 -static $< -o build/icon.exe
 	build/icon.exe
 
-build/app.res: src/app.rc src/resources.h src/app.manifest build/app.ico assets/regions.bin assets/world.bin
+build/app.res: src/app.rc src/resources.h src/app.manifest build/app.ico assets/regions.bin assets/world.bin LICENSE licenses/COPYING.MinGW-w64-runtime.txt THIRD_PARTY_NOTICES.md
 	$(WINDRES) -c 65001 -I . src/app.rc -O coff -o $@
 
 $(PROGRAM): src/main.cpp $(HEADERS) build/app.res build/libwinsqlite3.a | dist

@@ -50,7 +50,8 @@ try {
     $prefix = "Tally-$shortVersion"
     $stage = Join-Path $root ('build/package-' + [guid]::NewGuid().ToString('N'))
     $tree = Join-Path $stage 'source'
-    $out = Join-Path $root 'dist'
+    # Keep release files separate from a running development build.
+    $out = Join-Path $root "release/v$version"
     [void][IO.Directory]::CreateDirectory($stage)
     $sourceZip = Join-Path $stage "$prefix-source.zip"
     $portableZip = Join-Path $stage "$prefix-win64.zip"
@@ -79,13 +80,14 @@ try {
         'licenses/COPYING.MinGW-w64-runtime.txt' = 'licenses/COPYING.MinGW-w64-runtime.txt'
     }
     Write-TallyArchive $portableZip $tree $portable
-    $checksums = foreach ($file in @($portableZip,$sourceZip)) {
+    $binaries = @($exe.FullName,$portableZip,$sourceZip)
+    $checksums = foreach ($file in $binaries) {
         (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + [IO.Path]::GetFileName($file)
     }
     $manifest = Join-Path $stage 'SHA256SUMS.txt'
     [IO.File]::WriteAllText($manifest, ($checksums -join [char]10) + [char]10, [Text.Encoding]::ASCII)
     [void][IO.Directory]::CreateDirectory($out)
-    foreach ($file in @($portableZip,$sourceZip,$manifest)) {
+    foreach ($file in ($binaries + $manifest)) {
         Copy-Item -LiteralPath $file -Destination $out -Force
     }
     Write-Output "Tally v$version release files in $out"
