@@ -19,7 +19,13 @@ inline void Screen::settings(Box b) {
             c.text({pane.x+20,cy+1,avail,23},desc,12.5f,muted);
             if(float(desc.size()*13)>avail)hit({pane.x+20,cy,avail,26},{},desc);
             if(toggle) {
-                if(setting==-1)switcher(pane.right()-59,cy-11,u.autorun,{AutoRun});
+                if(setting<0){
+                    bool main=setting==-1;
+                    Action change{main?AutoRun:AdminRun};
+                    if(u.loginPending||u.startup.task==login::Task::Unknown){
+                        button({pane.right()-61,cy-14,42,28},u.loginPending?L"…":L"重试",u.loginPending?Action{}:change);
+                    }else switcher(pane.right()-59,cy-11,main?u.startup.enabled():u.startup.adminSelected(),change);
+                }
                 else switcher(pane.right()-59,cy-11,option(o,setting),{Option,setting});
             } else button({pane.right()-124,cy-16,104,32},value,action,None,false,action.cmd==SnapshotInterval||action.cmd==ClearData);
             y+=rowH;
@@ -27,8 +33,20 @@ inline void Screen::settings(Box b) {
         draw(row);
     };
     if(u.sub==0){
-        column(0,L"启动与外观",Settings,4,[&](auto row){
-            row(L"登录 Windows 时启动",L"仅为当前 Windows 用户启用",-1);
+        const auto& state=u.startup;
+        Str summary=state.admin()?L"当前用户 · 管理员权限":state.normal?L"当前用户 · 普通权限":L"已关闭 · 手动启动";
+        Str privilege=state.admin()?(u.adminProcess?L"当前已用管理员权限运行":L"下次登录以管理员权限运行"):
+                                    L"用于 TCP 扩展流量统计";
+        if(state.blocked&&!state.enabled())summary=L"Windows 已阻止普通自启";
+        if(state.task==login::Task::Disabled&&!state.enabled())summary=L"管理员任务已停用或程序缺失";
+        if(state.occupied&&!state.enabled())summary=L"启动项指向其他程序";
+        if(state.normal&&state.admin()){summary=L"普通与管理员自启同时存在";privilege=L"开启后仅保留管理员任务";}
+        if(state.task==login::Task::Other)privilege=L"同名任务与当前安装不符";
+        if(state.task==login::Task::Unknown){summary=L"无法读取，点击重试";privilege=state.issue;}
+        if(u.loginPending)privilege=L"正在更新 Windows 登录任务…";
+        column(0,L"启动与外观",Settings,5,[&](auto row){
+            row(L"登录 Windows 时启动",summary,-1);
+            row(L"以管理员身份自启",privilege,-2);
             row(L"启动时缩至托盘",L"首次启动始终显示主窗口",OptHidden);
             row(L"关闭窗口时保留托盘",L"在托盘图标上右键可暂停或退出",OptTray);
             row(L"图表动画",u.windowMotion?L"实时滚动，纵轴随峰值平滑调整":L"Windows 已关闭动画",OptMotion);
@@ -59,7 +77,7 @@ inline void Screen::settings(Box b) {
         column(0,L"网络选项",Net,4,[&](auto row){
             row(L"计入虚拟网卡",L"包含 VPN 和虚拟交换机，转发流量可能重复",OptVirtual);
             row(L"TCP 连接分类",L"按应用、端口和地区汇总，不保存远端地址",OptTcp);
-            row(L"TCP 扩展流量统计",L"需管理员权限，仅计入可测的 TCP 连接",OptEstats);
+            row(L"TCP 扩展流量统计",u.adminProcess?L"已获管理员权限，仅计入可测连接":L"需管理员权限，可在常规中设置自启",OptEstats);
             row(L"离线地区库",a.network.regions.size()?L"已补充 "+number(a.network.regions.size())+L" 个 IPv4 地址段":L"内置 IPv4 和 IPv6，可补充 IPv4 地址段",0,{ImportRegions},L"导入 CSV");
         });
         column(1,L"数据保存",Archive,4,[&](auto row){

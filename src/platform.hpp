@@ -13,11 +13,6 @@ constexpr UINT trayEvent=WM_APP+27;
 // Stable private identifier used by both versions to activate an existing window.
 constexpr wchar_t className[]=L"LocalPulse.Desktop.v1";
 inline HINSTANCE module(){return GetModuleHandleW(nullptr);}
-inline Str executable(){
-    wchar_t file[32768]{};
-    GetModuleFileNameW(nullptr,file,32768);
-    return file;
-}
 inline fs::path dataFolder(const fs::path& root) {
     auto current=root/productName,prior=root/L"LocalPulse";
     if(!fs::exists(current/L"stats.sqlite")&&fs::is_regular_file(prior/L"stats.sqlite"))return prior;
@@ -30,46 +25,6 @@ inline fs::path localFolder() {
     fs::path root(path);CoTaskMemFree(path);
     root=dataFolder(root);fs::create_directories(root);
     return root;
-}
-constexpr wchar_t loginPath[]=L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-constexpr wchar_t priorName[]=L"LocalPulse";
-inline bool sameProgram(const Str& command,const fs::path& program){
-    return _wcsicmp(command.c_str(),program.c_str())==0;
-}
-inline bool sameFolderUpgrade(const fs::path& program,const Str& previous){
-    return sameProgram(L"Tally.exe",program.filename())&&sameProgram(previous,program.parent_path()/L"LocalPulse.exe");
-}
-inline LSTATUS writeLogin(const wchar_t* name,const Str& program){
-    auto cmd=L"\""+program+L"\"";
-    return RegSetKeyValueW(HKEY_CURRENT_USER,loginPath,name,REG_SZ,cmd.c_str(),DWORD((cmd.size()+1)*sizeof(wchar_t)));
-}
-inline void upgradeLogin(){
-    // Keep an existing same-folder entry in its original slot so Windows
-    // retains the user's startup preference, including a disabled entry.
-    auto program=executable();
-    if(registryText(HKEY_CURRENT_USER,loginPath,productName).empty()&&
-       sameFolderUpgrade(program,registryText(HKEY_CURRENT_USER,loginPath,priorName)))
-        writeLogin(priorName,program);
-}
-inline bool registeredStartup() {
-    auto program=executable();
-    return sameProgram(registryText(HKEY_CURRENT_USER,loginPath,productName),program)||
-           sameProgram(registryText(HKEY_CURRENT_USER,loginPath,priorName),program);
-}
-inline void startup(bool enabled) {
-    auto program=executable();
-    if(enabled){
-        auto target=registryText(HKEY_CURRENT_USER,loginPath,productName);
-        if(!target.empty()&&!sameProgram(target,program))throw std::runtime_error("Tally startup entry already in use");
-        auto rc=writeLogin(productName,program);
-        if(rc!=ERROR_SUCCESS)throw std::runtime_error("Cannot change login setting: "+std::to_string(rc));
-    }else{
-        for(auto name:{productName,priorName}){
-            if(!sameProgram(registryText(HKEY_CURRENT_USER,loginPath,name),program))continue;
-            auto rc=RegDeleteKeyValueW(HKEY_CURRENT_USER,loginPath,name);
-            if(rc!=ERROR_SUCCESS&&rc!=ERROR_FILE_NOT_FOUND)throw std::runtime_error("Cannot change login setting: "+std::to_string(rc));
-        }
-    }
 }
 inline bool confirm(HWND parent,Str title,Str msg) {
     return MessageBoxW(parent,msg.c_str(),title.c_str(),MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)==IDYES;

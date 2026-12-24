@@ -3,6 +3,66 @@
 #include <cassert>
 #include <random>
 using namespace lp;
+static void checkStartupModes(){
+    using login::Mode;
+    using login::Task;
+    login::State s;
+    assert(!s.enabled()&&s.matches(Mode::Off));
+    assert(s.change(false)==Mode::Normal&&s.change(true)==Mode::Admin);
+    s.normal=true;
+    assert(s.matches(Mode::Normal)&&s.change(true)==Mode::Admin&&s.change(false)==Mode::Off);
+    s.normal=false;s.task=Task::Active;
+    assert(s.enabled()&&s.admin()&&s.matches(Mode::Admin));
+    assert(s.change(false)==Mode::Off&&s.change(true)==Mode::Normal);
+    s.normal=true;
+    assert(!s.adminSelected()&&!s.matches(Mode::Admin)&&!s.matches(Mode::Normal));
+    assert(s.change(false)==Mode::Off&&s.change(true)==Mode::Admin);
+    s.normal=false;
+    for(auto task:{Task::Absent,Task::Disabled,Task::Other,Task::Unknown}){
+        s.task=task;
+        assert(!s.admin()&&!s.enabled());
+    }
+    assert(!s.matches(Mode::Off));
+    auto sid=login::userSid();
+    assert(login::sameUser(sid,sid)&&!login::sameUser(L"",sid));
+    assert(login::request(Mode::Admin,sid)!=login::request(Mode::Off,sid));
+    assert(login::ourRun(L"C:\\Apps\\TALLY.exe",L"c:\\apps\\Tally.exe",L"C:\\Program Files\\Tally\\Tally.exe"));
+    assert(!login::ourRun(L"C:\\Other.exe",L"c:\\apps\\Tally.exe",L"C:\\Program Files\\Tally\\Tally.exe"));
+    std::cout<<"PASS: startup modes, duplicate entries, path ownership and unknown state\n";
+}
+// Optional read-only integration check. Task definitions below exist only in memory.
+static void inspectStartup(){
+    using namespace lp::login;
+    auto current=read();
+    std::cout<<"Detected normal="<<current.normal<<", admin="<<current.admin()<<", task="<<int(current.task)
+             <<", blocked="<<current.blocked<<", issue="<<utf8(current.issue)<<std::endl;
+    assert(current.task!=Task::Unknown);
+    auto file=installed();
+    if(current.admin()){
+        requireProtected(file.parent_path(),true);requireProtected(file,false);
+        assert(versionLabels(file.wstring()).product==productName);
+    }
+    Scheduler scheduler;
+    auto def=scheduler.build();
+    auto sid=userSid();
+    assert(classify(def.Get(),sid,file,true)==Task::Active);
+    assert(classify(def.Get(),sid,file,false)==Task::Disabled);
+    assert(classify(def.Get(),sid,file.parent_path()/L"other.exe",true)==Task::Other);
+    assert(classify(def.Get(),L"S-1-5-18",file,true)==Task::Other);
+    ComPtr<ITriggerCollection> triggers;check(def->get_Triggers(&triggers));
+    ComPtr<ITrigger> trigger;check(triggers->get_Item(1,&trigger));
+    check(trigger->put_Enabled(VARIANT_FALSE));
+    assert(classify(def.Get(),sid,file,true)==Task::Disabled);
+    check(trigger->put_Enabled(VARIANT_TRUE));
+    ComPtr<IPrincipal> who;check(def->get_Principal(&who));
+    check(who->put_RunLevel(TASK_RUNLEVEL_LUA));
+    assert(classify(def.Get(),sid,file,true)==Task::Other);
+    check(who->put_RunLevel(TASK_RUNLEVEL_HIGHEST));
+    ComPtr<IActionCollection> actions;check(def->get_Actions(&actions));
+    ComPtr<IAction> action;check(actions->Create(TASK_ACTION_EXEC,&action));
+    assert(classify(def.Get(),sid,file,true)==Task::Other);
+    std::cout<<"PASS: current Windows configuration, in-memory logon task, disabled trigger and mismatched tasks\n";
+}
 static void checkMouseHeat(){
     MouseHeat image;
     constexpr int w=MouseHeat::width,k=MouseHeat::samples;
@@ -529,6 +589,10 @@ static void preview() {
     appearance(false);u.go(Preferences,0);menuShot(L"dropdown-snapshots",SnapshotInterval);
     u.w=985;u.h=670;
     u.go(Preferences,2);menuShot(L"dropdown-clear",ClearData);
+    u.go(Preferences,0);u.startup.task=login::Task::Active;u.adminProcess=true;
+    shot(L"startup-admin");appearance(true);u.w=820;u.h=568;
+    shot(L"startup-compact");u.w=1180;u.h=768;appearance(false);
+    u.startup={};u.adminProcess=false;
     u.go(Input);u.keyValues=true;shot(L"compact");
     u.go(Overview);shot(L"small");
     u.go(Uptime);shot(L"small-uptime");
@@ -598,8 +662,12 @@ static void preview() {
 int main(int argc,char** argv) {
     CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
     try{
-        verify();schedules();incremental();geography();dropdowns();appIcons();applicationNames();checkMouseHeat();checkHeatHistory();
-        if(argc>1&&std::string(argv[1])=="--preview")preview();
+        checkStartupModes();
+        if(argc>1&&std::string(argv[1])=="--startup-check")inspectStartup();
+        else {
+            verify();schedules();incremental();geography();dropdowns();appIcons();applicationNames();checkMouseHeat();checkHeatHistory();
+            if(argc>1&&std::string(argv[1])=="--preview")preview();
+        }
     }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
     CoUninitialize();
     return 0;

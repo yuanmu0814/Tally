@@ -2,7 +2,7 @@ CXX = g++
 CXXFLAGS = -std=c++20 -DUNICODE -D_UNICODE -D_WIN32_WINNT=0x0A00 -DNOMINMAX -DWIN32_LEAN_AND_MEAN -Wall -Wextra -Wpedantic -Isrc
 LDLIBS = -static -Lbuild -lwinsqlite3 -ld2d1 -ldwrite -lwindowscodecs -lole32 -luuid -liphlpapi -lws2_32 -ldwmapi -lwtsapi32 -lcomctl32 -lcomdlg32 -lshell32 -ladvapi32 -lgdi32 -luser32
 HEADERS = $(wildcard src/*.hpp) src/resources.h
-LDLIBS += -lversion
+LDLIBS += -lversion -ltaskschd -loleaut32
 WINDRES = windres
 PROGRAM ?= dist/Tally.exe
 .PHONY: all test preview

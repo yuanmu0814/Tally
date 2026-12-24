@@ -1,5 +1,6 @@
 #pragma once
 #include "collector.hpp"
+#include "startup.hpp"
 #include "charts.hpp"
 #include "art.hpp"
 #include "world.hpp"
@@ -92,7 +93,9 @@ struct UI {
     float w=1180,h=780,mx=-1,my=-1;
     int page=Overview,sub=0,period=0,graph=0,calendar=monthStart(today()),liveSpan=60;
     Range custom{today()-6,today()};
-    bool keyValues=false,compact=false,bits=false,onlyActive=false,ascending=false,autorun=false;
+    bool keyValues=false,compact=false,bits=false,onlyActive=false,ascending=false;
+    login::State startup;
+    bool adminProcess=false,loginPending=false;
     bool liveOverview=true,windowMotion=true,childrenOpen=true,cachedHistory=false;
     int sidebarMode=0,focus=-1; // auto, expanded, compact
     bool narrow()const {return sidebarMode==2||(sidebarMode==0&&w<1040);}

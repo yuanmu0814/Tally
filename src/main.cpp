@@ -1,6 +1,12 @@
 #include "app.hpp"
-int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int) {
+int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR command,int) {
     using namespace lp;
+    if(command&&Str(command).starts_with(L"--tally-login-")){
+        if(FAILED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)))return 1;
+        int code=login::helper(command);
+        CoUninitialize();
+        return code;
+    }
     // Share the process lock with earlier releases to avoid double counting.
     HANDLE singleton=CreateMutexW(nullptr,FALSE,L"Local\\LocalPulse.Window.1");
     if(singleton&&GetLastError()==ERROR_ALREADY_EXISTS){

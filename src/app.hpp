@@ -49,7 +49,58 @@ class Application {
         if(want)SetTimer(window,2,20,nullptr);
         else KillTimer(window,2);
     }
+    ULONGLONG loginReadAt=0;
+    HANDLE loginProcess=nullptr;
+    login::Mode requested=login::Mode::Off;
+    void refreshLogin(){
+        ui.startup=login::read();
+        loginReadAt=GetTickCount64();
+    }
+    void loginResult(bool ok){
+        refreshLogin();
+        if(!ok||!ui.startup.matches(requested)){ui.notify(L"未能更改自启，已重新读取 Windows 设置");return;}
+        ui.notify(requested==login::Mode::Off?L"已关闭登录自启":
+                  requested==login::Mode::Admin?L"下次登录将以管理员权限启动":L"下次登录将以普通权限启动");
+    }
+    void changeLogin(bool adminSwitch){
+        if(ui.loginPending)return;
+        const auto previous=ui.startup;
+        refreshLogin();
+        const auto& state=ui.startup;
+        if(state.task==login::Task::Unknown){error(window,state.issue);return;}
+        if(previous.task!=state.task||previous.normal!=state.normal){ui.notify(L"自启状态已刷新，请确认后再操作");return;}
+        requested=state.change(adminSwitch);
+        try{
+            if(requested==login::Mode::Admin){
+                if(state.task==login::Task::Other){error(window,L"同名任务与当前用户或安装路径不符，未更改。");return;}
+                auto file=login::installed();
+                Str msg=L"下次登录 Windows 时，任务计划程序将以管理员权限启动 Tally，用于 TCP 扩展流量统计。"
+                    L"\n\n本次运行的权限不会改变。";
+                if(!sameProgram(executable(),file))
+                    msg+=(fs::exists(file)?Str(L"\n\n将使用已安装的程序：\n"):Str(L"\n\n将复制当前程序到：\n"))+file.wstring();
+                if(!confirm(window,L"启用管理员自启",msg))return;
+            }
+            if(login::needsAdmin(state,requested)&&!ui.adminProcess){
+                loginProcess=login::elevate(window,requested);
+                ui.loginPending=loginProcess!=nullptr;
+                if(!loginProcess){refreshLogin();ui.notify(L"已取消授权，自启设置未更改");}
+                return;
+            }
+            login::apply(requested);
+            loginResult(true);
+        }catch(const std::exception& e){refreshLogin();error(window,wide(e.what()));}
+    }
+    void pollLogin(){
+        if(loginProcess&&WaitForSingleObject(loginProcess,0)==WAIT_OBJECT_0){
+            DWORD code=1;
+            GetExitCodeProcess(loginProcess,&code);
+            CloseHandle(loginProcess);loginProcess=nullptr;ui.loginPending=false;
+            loginResult(code==0);
+        }
+    }
     void update(){
+        if(ui.page!=Preferences||ui.sub!=0)loginReadAt=0;
+        else if(!ui.loginPending&&(!loginReadAt||GetTickCount64()-loginReadAt>=4000))refreshLogin();
         ui.read(db);animation();invalidate();
     }
     void flush(){
@@ -116,6 +167,7 @@ class Application {
     }
     void tick(){
         auto now=localTime();
+        pollLogin();
         advanceClock(now);
         a.tick(now);
         if(GetTickCount64()-savedAt>=15000)flush();
@@ -319,10 +371,7 @@ class Application {
         case ImportRegions:importRegions();break;
         case ResetChart:u.chart.reset();if(u.mapOpen())u.world.reset();break;
         case ChartClick:u.chart.click(u.mx);break;
-        case AutoRun:
-            startup(!u.autorun);u.autorun=registeredStartup();
-            u.notify(u.autorun?L"登录 Windows 时将自动启动":L"已关闭登录时自动启动");
-            break;
+        case AutoRun:case AdminRun:changeLogin(act.cmd==AdminRun);break;
         case Quit:quit();break;
         default:break;
         }
@@ -381,7 +430,13 @@ class Application {
     LRESULT handle(UINT msg,WPARAM wp,LPARAM lp) {
         if(ready&&msg==taskbar){tray.set(window,a.active,true);if(!tray.shown)open();return 0;}
         switch(msg){
+        case WM_ACTIVATE:
+            if(ready&&!modal&&LOWORD(wp)!=WA_INACTIVE&&ui.page==Preferences&&ui.sub==0&&!ui.loginPending){
+                refreshLogin();invalidate();
+            }
+            break;
         case WM_SETTINGCHANGE:case WM_THEMECHANGED:
+            loginReadAt=0;
             if(ready){closeMenu();syncAppearance();}
             break;
         case WM_KILLFOCUS:case WM_CANCELMODE:case WM_ENTERSIZEMOVE:
@@ -557,6 +612,7 @@ class Application {
         }
     }
 public:
+    ~Application(){if(loginProcess)CloseHandle(loginProcess);}
     void create(fs::path dir){
         folder=std::move(dir);
         db.open((folder/L"stats.sqlite").wstring());
@@ -568,7 +624,7 @@ public:
         if(snapshotDue(opts.snapshotHours,db.lastHour(currentHour),currentHour))db.mark(timestamp(now));
         if(opts.trimHeat)db.purgeHeat(monthsBefore(dayOf(now),3));
         a.network.regions.load(folder/L"ip-country.csv");
-        ui.host=machineInfo();ui.autorun=registeredStartup();
+        ui.host=machineInfo();ui.adminProcess=login::elevated();
         graphics.init();
         INITCOMMONCONTROLSEX controls{sizeof(controls),ICC_STANDARD_CLASSES};
         InitCommonControlsEx(&controls);

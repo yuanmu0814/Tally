@@ -56,7 +56,16 @@ void Application::smoke(){
     click(ExportFile,-1);assert(ui.menu.kind==ExportFile);
     SendMessageW(window,WM_LBUTTONUP,0,MAKELPARAM(5,5));
     assert(!ui.menu.open()&&ui.page==Input);
-    click(OpenPage,Preferences);click(SnapshotInterval,-1);
+    click(OpenPage,Preferences);
+    for(auto cmd:{AutoRun,AdminRun})
+        assert(std::count_if(ui.hits.begin(),ui.hits.end(),[&](auto h){return h.action.cmd==cmd;})==1);
+    auto observed=ui.startup;
+    ui.startup.normal=!observed.normal;
+    ui.startup.task=observed.admin()?login::Task::Absent:login::Task::Active;
+    SendMessageW(window,WM_ACTIVATE,WA_ACTIVE,0);
+    assert(ui.startup.normal==observed.normal&&ui.startup.task==observed.task);
+    std::cout<<"PASS: both startup controls and Windows state refresh on activation"<<std::endl;
+    click(SnapshotInterval,-1);
     clickRow(1);assert(opts.snapshotHours==6&&db.loadOptions().snapshotHours==6);
     click(SnapshotInterval,-1);clickRow(0);assert(opts.snapshotHours==1);
     click(Subpage,2);click(ClearData,-1);

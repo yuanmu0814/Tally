@@ -26,6 +26,7 @@ make test
 | 命令 | 验证范围 |
 | --- | --- |
 | `make test` | 用内存库和 `build` 中的测试库检查统计、筛选、快照、升级、清除、导出、应用元数据与地图 |
+| `build\check.exe --startup-check` | 只读核对当前用户的登录启动状态，在内存中构造计划任务并验证触发器、账户和路径，不注册任务 |
 | `make preview` | 先执行同一套测试，再用模拟数据把浅色、深色、窄窗和弹出菜单渲染到 `build\preview` |
 | `make build/window.exe`，再运行 `.\build\window.exe` | 在可交互的 Windows 桌面以隐藏窗口检查消息、托盘、Direct2D、会话状态和快照 |
 
@@ -35,7 +36,7 @@ make test
 
 | 想改的部分 | 入口 |
 | --- | --- |
-| 窗口生命周期、托盘、菜单与登录启动 | `src/main.cpp`、`src/app.hpp`、`src/platform.hpp`、`src/tray_popup.hpp` |
+| 窗口生命周期、托盘、菜单与登录启动 | `src/main.cpp`、`src/app.hpp`、`src/platform.hpp`、`src/startup.hpp`、`src/tray_popup.hpp` |
 | 键鼠聚合与时长 | `src/collector.hpp`、`src/model.hpp` |
 | SQLite、快照、旧版升级与备份 | `src/store.hpp` |
 | 流量、IP 地区和世界地图 | `src/network.hpp`、`src/regions.hpp`、`src/world.hpp`、`src/world_page.hpp` |

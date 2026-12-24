@@ -21,6 +21,8 @@ Tally is a portable desktop app with a **Simplified Chinese interface**. It keep
 3. Choose **选择统计项目** to review what to count. You can disable heatmaps and shortcuts or exclude apps by executable name. Return to **总览**, select **开始统计** and confirm to start.
 4. Use the pause button at the bottom of the sidebar to stop collection without losing history. Closing the window normally leaves Tally running and counting in the tray. Right-click the tray icon and choose **退出** to quit.
 
+In **设置 → 常规**, choose regular startup or **以管理员身份自启** for TCP extended statistics. Elevated startup uses a per-user logon task and a copy of Tally under Program Files.
+
 ## Explore your activity
 
 - [Keyboard](docs/images/keyboard.png) and [mouse](docs/images/mouse-clusters.png) heatmaps show counts by app and date. Hover to see a count for a key or a desktop cell.
